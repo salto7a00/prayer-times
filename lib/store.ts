@@ -18,19 +18,27 @@ const LOCAL_FILE = path.join(process.cwd(), '.data', 'devices.json')
 
 // On Vercel the data lives in a Vercel Blob store (BLOB_READ_WRITE_TOKEN).
 // On a local machine it falls back to .data/devices.json so the app can be
-// tested without Vercel.
-function storageMode(): 'blob' | 'local' {
-  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
-    return 'blob'
-  }
-  if (process.env.VERCEL) {
-    throw new Error('Vercel Blob store is not connected (BLOB_READ_WRITE_TOKEN is missing)')
-  }
+// tested without Vercel. If neither is available (Vercel without Blob) we
+// degrade gracefully: reads return [] and writes are skipped, so push test
+// still works for the current device even without persistent storage.
+export function isStorageAvailable(): boolean {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) return true
+  if (process.env.VERCEL) return false
+  return true
+}
+
+type StorageMode = 'blob' | 'local' | 'none'
+
+function storageMode(): StorageMode {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) return 'blob'
+  if (process.env.VERCEL) return 'none'
   return 'local'
 }
 
 export async function loadDevices(): Promise<DeviceRecord[]> {
   const mode = storageMode()
+
+  if (mode === 'none') return []
 
   if (mode === 'blob') {
     try {
@@ -57,6 +65,14 @@ export async function loadDevices(): Promise<DeviceRecord[]> {
 
 export async function saveDevices(devices: DeviceRecord[]): Promise<void> {
   const mode = storageMode()
+
+  if (mode === 'none') {
+    // No persistent store available (Vercel without Blob). Skip silently so
+    // the current device's test push still works.
+    console.warn('saveDevices: no persistent storage available, skipping')
+    return
+  }
+
   const body = JSON.stringify(devices)
 
   if (mode === 'blob') {

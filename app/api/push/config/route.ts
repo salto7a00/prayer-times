@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { hasVapidKeys } from '@/lib/push'
-import { loadDevices } from '@/lib/store'
+import { isStorageAvailable } from '@/lib/store'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,12 +10,7 @@ export const dynamic = 'force-dynamic'
 // - storageOk: whether the device store (Vercel Blob) is reachable
 export async function GET() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null
-  let storageOk = true
-  try {
-    await loadDevices()
-  } catch {
-    storageOk = false
-  }
+  const storageOk = isStorageAvailable()
   return NextResponse.json({
     publicKey,
     vapid: hasVapidKeys(),

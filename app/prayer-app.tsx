@@ -738,12 +738,6 @@ export default function PrayerApp() {
       )
       return
     }
-    if (storageOk === false) {
-      setPushMessage(
-        'تخزين Vercel Blob مش متوصل: Vercel → Storage → Blob → Create → Connect to Project → Redeploy.',
-      )
-      return
-    }
     setPushBusy(true)
     setPushMessage('')
     setTestMessage(null)
