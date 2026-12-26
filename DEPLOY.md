@@ -1,29 +1,15 @@
 # خطوات رفع التطبيق على GitHub وVercel
 
-المشروع جاهز للرفع. الكود كله محفوظ في Git محليًا (commit أول واحد)، وناقص بس ترفعه على GitHub وتوصله بـ Vercel.
+المشروع جاهز للرفع. الكود كله محفوظ في Git محليًا، والريبو على GitHub جاهز هنا: https://github.com/salto7a00/prayer-times
 
-## اللي هتحتاجه
+## 1) GitHub (خلص)
 
-- حساب GitHub (مجاني).
-- حساب Vercel (مجاني) — تقدر تدخل بيه بحساب GitHub.
-- القيم السرية الموجودة في ملف `.env.local` عندك على الجهاز. الملف ده **مش** هيترفع على GitHub.
+الريبو اتعمل على GitHub، وفولدر المشروع عندك متوصل بيه (`origin`).
 
-## 1) ارفع الكود على GitHub
+- أول مرة ترفع: `git push -u origin main` (هتظهر نافذة تسجيل دخول GitHub، سجّل دخولك ووافق مرة واحدة).
+- أي تعديل بعد كده: `git add -A` ثم `git commit -m "وصف التعديل"` ثم `git push`.
 
-1. من GitHub اضغط **New repository**.
-2. اختار اسم (مثال: `prayer-times`)، خليه Private أو Public، **متعلّمش** على "Add a README"، واضغط **Create repository**.
-3. انسخ رابط الريبو (هيكون شكله `https://github.com/<اسم-حسابك>/prayer-times.git`).
-4. في فولدر المشروع على جهازك شغّل:
-
-   ```bash
-   git remote add origin https://github.com/<اسم-حسابك>/prayer-times.git
-   git branch -M main
-   git push -u origin main
-   ```
-
-   لو طلب تسجيل دخول، استخدم GitHub CLI أو Personal Access Token (من GitHub: Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens، واديله صلاحية الكود على الريبو ده).
-
-> لو ظهر خطأ `remote origin already exists` يبقى الريموت متضاف قبل كده، كمّل على طول بـ `git push -u origin main`.
+> لو حبيت تستخدم ريبو تاني: من GitHub اضغط **New repository** (من غير README)، وبعدين `git remote set-url origin <رابط الريبو الجديد>` ثم `git push -u origin main`.
 
 ## 2) انشر على Vercel
 
