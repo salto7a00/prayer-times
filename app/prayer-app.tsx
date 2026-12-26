@@ -59,7 +59,6 @@ import { buildWidgetScript } from '@/lib/widget-script'
 
 const STORAGE_KEY = 'prayer-app-settings-v1'
 const INSTALL_DISMISS_KEY = 'prayer-app-install-dismissed-v1'
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
 
 type Message = { ok: boolean; text: string } | null
 
@@ -294,6 +293,8 @@ export default function PrayerApp() {
   const [pushStatus, setPushStatus] = useState<PushStatus>('loading')
   const [pushBusy, setPushBusy] = useState(false)
   const [pushMessage, setPushMessage] = useState('')
+  const [vapidPublicKey, setVapidPublicKey] = useState('')
+  const [serverStorageOk, setServerStorageOk] = useState<boolean | null>(null)
   const [testBusy, setTestBusy] = useState(false)
   const [testMessage, setTestMessage] = useState<Message>(null)
 
@@ -410,6 +411,29 @@ export default function PrayerApp() {
       if (!cancelled) setPushStatus(sub ? 'enabled' : 'disabled')
     }
     check()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Read server push config (VAPID public key + storage status) at runtime.
+  useEffect(() => {
+    let cancelled = false
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/push/config', { cache: 'no-store' })
+        const data = (await res.json().catch(() => ({}))) as {
+          publicKey?: unknown
+          storageOk?: unknown
+        }
+        if (cancelled) return
+        setVapidPublicKey(typeof data.publicKey === 'string' ? data.publicKey : '')
+        setServerStorageOk(Boolean(data.storageOk))
+      } catch {
+        if (!cancelled) setServerStorageOk(null)
+      }
+    }
+    void loadConfig()
     return () => {
       cancelled = true
     }
@@ -693,8 +717,31 @@ export default function PrayerApp() {
       setPushMessage('احفظ موقعك وإعداداتك الأول، وبعدين فعّل الإشعارات.')
       return
     }
-    if (!VAPID_PUBLIC_KEY) {
-      setPushMessage('مفتاح الإشعارات مش متظبط على السيرفر.')
+    let pk = vapidPublicKey
+    let storageOk = serverStorageOk
+    try {
+      const cfgRes = await fetch('/api/push/config', { cache: 'no-store' })
+      const cfg = (await cfgRes.json().catch(() => ({}))) as {
+        publicKey?: unknown
+        storageOk?: unknown
+      }
+      if (typeof cfg.publicKey === 'string') pk = cfg.publicKey
+      storageOk = Boolean(cfg.storageOk)
+      setVapidPublicKey(pk)
+      setServerStorageOk(storageOk)
+    } catch {
+      // fall through and let the subscribe call report the real error
+    }
+    if (!pk) {
+      setPushMessage(
+        'مفتاح الإشعارات ناقص على Vercel: Settings → Environment Variables → أضف NEXT_PUBLIC_VAPID_PUBLIC_KEY و VAPID_PRIVATE_KEY → Redeploy.',
+      )
+      return
+    }
+    if (storageOk === false) {
+      setPushMessage(
+        'تخزين Vercel Blob مش متوصل: Vercel → Storage → Blob → Create → Connect to Project → Redeploy.',
+      )
       return
     }
     setPushBusy(true)
@@ -713,7 +760,7 @@ export default function PrayerApp() {
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          applicationServerKey: urlBase64ToUint8Array(pk),
         })
       }
       const res = await fetch('/api/push/subscribe', {
@@ -1336,6 +1383,18 @@ export default function PrayerApp() {
             )}
 
             {pushMessage && <p className="muted">{pushMessage}</p>}
+            {vapidPublicKey === '' && serverStorageOk !== null && (
+              <p className="err small">
+                ⚠️ مفتاح الإشعارات ناقص على Vercel. افتح Settings → Environment Variables وأضف
+                NEXT_PUBLIC_VAPID_PUBLIC_KEY و VAPID_PRIVATE_KEY، وبعدين Redeploy.
+              </p>
+            )}
+            {serverStorageOk === false && (
+              <p className="err small">
+                ⚠️ تخزين Vercel Blob مش متوصل. Vercel → Storage → Blob → Create → Connect to Project
+                → Redeploy.
+              </p>
+            )}
 
             <div className="row">
               <button

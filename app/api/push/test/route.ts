@@ -83,7 +83,14 @@ export async function POST(req: Request) {
     )
     return NextResponse.json({ ok: result === 'ok', result })
   } catch (err) {
-    console.error('Test push failed:', (err as Error).message)
+    const msg = (err as Error).message || ''
+    console.error('Test push failed:', msg)
+    if (/blob|storage|BLOB_READ_WRITE/i.test(msg)) {
+      return NextResponse.json(
+        { ok: false, error: 'storage error' },
+        { status: 500 },
+      )
+    }
     return NextResponse.json({ ok: false, error: 'server error' }, { status: 500 })
   }
 }
