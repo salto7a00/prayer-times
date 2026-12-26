@@ -1,0 +1,17 @@
+name: Send prayer reminders
+
+# Runs every 5 minutes and asks the app to send any due reminders.
+# Needs two repository secrets: APP_URL (example https://my-app.vercel.app)
+# and CRON_SECRET (the same value as the CRON_SECRET env var on Vercel).
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call notify endpoint
+        run: |
+          curl -fsS -m 60 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/notify"
