@@ -721,7 +721,15 @@ export default function PrayerApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subscription: sub.toJSON(), settings }),
       })
-      if (!res.ok) throw new Error('subscribe failed')
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        setPushMessage(
+          data.error === 'storage error'
+            ? 'الإشعارات مش هتشتغل: تخزين Vercel Blob مش متوصل بالمشروع. وصّله وبعدين اعمل Redeploy.'
+            : 'مقدرناش نفعل الإشعارات. جرّب تاني، ولو المشكلة فضلت اتأكد إن متغيرات VAPID موجودة على Vercel.',
+        )
+        return
+      }
       setPushStatus('enabled')
       setPushMessage('تم تفعيل الإشعارات على الجهاز ده.')
     } catch {
@@ -775,11 +783,28 @@ export default function PrayerApp() {
       const res = await fetch('/api/push/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: sub.endpoint }),
+        body: JSON.stringify({
+          endpoint: sub.endpoint,
+          subscription: sub.toJSON(),
+          settings,
+        }),
       })
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        error?: string
+      }
       if (res.ok && data.ok) {
         setTestMessage({ ok: true, text: 'تم إرسال الإشعار. استنى ثانية.' })
+      } else if (data.error === 'vapid keys missing') {
+        setTestMessage({
+          ok: false,
+          text: 'مفاتيح الإشعارات ناقصة على Vercel. اتأكد من متغيرات VAPID وبعدين اعمل Redeploy.',
+        })
+      } else if (data.error === 'server error' || data.error === 'storage error') {
+        setTestMessage({
+          ok: false,
+          text: 'السيرفر مش قادر يحفظ الأجهزة. اتأكد إن Vercel Blob متوصل بالمشروع وبعدين اعمل Redeploy.',
+        })
       } else {
         setTestMessage({
           ok: false,
