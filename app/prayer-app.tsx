@@ -54,7 +54,12 @@ import {
   type Reminder,
   type ReminderRepeat,
 } from '@/lib/settings'
-import { chimeSoundUrl, playSound, unlockAudio } from '@/lib/sound'
+import {
+  chimeKindFor,
+  chimeSoundUrl,
+  playSound,
+  unlockAudio,
+} from '@/lib/sound'
 import { buildWidgetScript } from '@/lib/widget-script'
 
 const STORAGE_KEY = 'prayer-app-settings-v1'
@@ -284,6 +289,8 @@ export default function PrayerApp() {
   // In-app ringing alarm
   const [alarm, setAlarm] = useState<ActiveAlarm | null>(null)
   const firedRef = useRef<Set<string>>(new Set())
+  const settingsRef = useRef<AppSettings | null>(null)
+  const alarmRef = useRef<ActiveAlarm | null>(null)
 
   // iPhone widget script
   const [copied, setCopied] = useState(false)
@@ -360,6 +367,14 @@ export default function PrayerApp() {
     }
   }, [])
 
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
+
+  useEffect(() => {
+    alarmRef.current = alarm
+  }, [alarm])
+
   // Ring inside the app when a prayer, a reminder or a personal alarm is due.
   useEffect(() => {
     if (!settings || !now) return
@@ -377,7 +392,7 @@ export default function PrayerApp() {
       const isPrayer = event.kind === 'adhan' || event.kind === 'prayer'
       const soundUrl = isPrayer
         ? adhanSoundUrl(settings.adhanSound)
-        : chimeSoundUrl()
+        : chimeSoundUrl(chimeKindFor(event.kind))
       if (!soundUrl) continue
       setAlarm({
         key: event.key,
@@ -391,6 +406,54 @@ export default function PrayerApp() {
       break
     }
   }, [now, settings])
+
+  // A push notification arrives while the app is running (open or in the
+  // background): show the big popup and play the sound of that type.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as
+        | {
+            type?: string
+            title?: string
+            body?: string
+            url?: string
+            tag?: string
+            kind?: string
+          }
+        | null
+      if (!d || d.type !== 'push-alarm') return
+      const title = d.title || 'تذكير'
+      // The timer above may have opened the same popup a moment earlier.
+      if (alarmRef.current && alarmRef.current.title === title) return
+      const kind = d.kind || ''
+      const isPrayer = kind === 'adhan' || kind === 'prayer'
+      const adhanKey = settingsRef.current?.adhanSound ?? 'makkah'
+      const soundUrl = isPrayer
+        ? adhanSoundUrl(adhanKey)
+        : chimeSoundUrl(chimeKindFor(kind))
+      const minute = Math.floor(Date.now() / 60_000)
+      const key = `push:${d.tag || kind || title}:${minute}`
+      if (firedRef.current.has(key)) return
+      firedRef.current.add(key)
+      setAlarm({
+        key,
+        title,
+        body: d.body || '',
+        clock: clockText(
+          new Date(),
+          settingsRef.current?.timezone ?? deviceTimeZone(),
+        ),
+        url: d.url || '/',
+        soundUrl,
+        loop: !isPrayer,
+      })
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onMessage)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -1026,6 +1089,9 @@ export default function PrayerApp() {
             <Link className="btn" href="/quran">
               📖 المصحف
             </Link>
+            <Link className="btn" href="/duas">
+              🤲 الأدعية
+            </Link>
             <Link className="btn" href="/azkar">
               📿 الأذكار
             </Link>
@@ -1627,9 +1693,12 @@ export default function PrayerApp() {
                 </div>
                 {soundMessage && <p className="muted small">{soundMessage}</p>}
                 <p className="muted small">
-                  الصوت المختار بيرن جوه التطبيق لما يكون مفتوح (وقت الصلاة
-                  والتنبيه اللي قبلها، وتنبيهات المنبه). على الآيفون: الإشعار
-                  بره التطبيق بيستخدم صوت الإشعار العادي بتاع الموبايل.
+                  الصوت المختار بيرن جوه التطبيق لما يكون مفتوح أو شغال في
+                  الخلفية: وقت الصلاة والتنبيه اللي قبلها بنفس صوت الأذان، وكل
+                  تنبيه تاني (الأذكار، الضحى، قيام الليل، الصيام، ورد اليوم،
+                  المنبه) ليه نغمة خاصة بيه. لما التطبيق يكون مقفول خالص،
+                  الإشعار بيستخدم صوت الإشعار العادي بتاع الموبايل — ده حد
+                  المتصفح نفسه مش إعداد في التطبيق.
                 </p>
 
                 <div className="row">

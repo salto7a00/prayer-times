@@ -33,9 +33,14 @@ export default function AzkarPage() {
             <p className="brand-sub">أذكار الصباح والمساء</p>
           </div>
         </div>
-        <Link className="btn" href="/">
-          رجوع لمواعيد الصلاة
-        </Link>
+        <div className="row topbar-links">
+          <Link className="btn" href="/duas">
+            🤲 الأدعية
+          </Link>
+          <Link className="btn" href="/">
+            رجوع لمواعيد الصلاة
+          </Link>
+        </div>
       </div>
 
       <section id="morning" className="card azkar-section">

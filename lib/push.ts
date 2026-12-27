@@ -5,6 +5,9 @@ export type PushPayload = {
   body: string
   url?: string
   tag?: string
+  // Reminder type (adhan, prayer, dhikr, duha, qiyam, fast, wird, alarm).
+  // The app uses it to pick the sound and the popup when it is running.
+  kind?: string
 }
 
 export type PushTarget = {

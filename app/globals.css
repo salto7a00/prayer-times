@@ -1824,3 +1824,36 @@ h3 {
 .topbar-links {
   gap: 8px;
 }
+
+/* Duas page */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(228, 194, 124, 0.07);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chip:active {
+  background: rgba(228, 194, 124, 0.16);
+}
+
+.dua-ref {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.82rem;
+}

@@ -69,6 +69,7 @@ export async function GET(req: NextRequest) {
             body: 'الإشعارات شغالة والتطبيق مقفول.',
             url: '/',
             tag: 'test',
+            kind: 'test',
           },
         )
         if (result === 'ok') {
@@ -96,6 +97,7 @@ export async function GET(req: NextRequest) {
             body: event.body,
             url: event.url,
             tag: event.tag,
+            kind: event.kind,
           },
         )
         if (result === 'ok') {

@@ -10,7 +10,7 @@ const CACHE_FIRST_EXT = /\.(png|jpg|jpeg|svg|ico|webmanifest|woff2?)$/
 // internet after the first visit.
 async function precachePages() {
   const cache = await caches.open(SHELL_CACHE)
-  for (const page of ['/', '/quran']) {
+  for (const page of ['/', '/quran', '/azkar', '/duas']) {
     try {
       const res = await fetch(page, { cache: 'no-store' })
       if (!res.ok) continue
@@ -58,6 +58,7 @@ self.addEventListener('push', (event) => {
   }
   const title = data.title || 'مواعيد الصلاة'
   const tag = data.tag || 'prayer-reminder'
+  const kind = data.kind || ''
   const options = {
     body: data.body || '',
     icon: '/icon-192.png',
@@ -70,9 +71,43 @@ self.addEventListener('push', (event) => {
     timestamp: Date.now(),
     silent: false,
     vibrate: [400, 150, 400, 150, 400, 150, 800],
-    data: { url: data.url || '/', tag },
+    data: { url: data.url || '/', tag, kind },
   }
-  event.waitUntil(self.registration.showNotification(title, options))
+  event.waitUntil(
+    (async () => {
+      let windows = []
+      try {
+        windows = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        })
+      } catch {
+        windows = []
+      }
+      if (windows.length > 0) {
+        // The app is open (or still alive in the background): it shows the
+        // big popup and plays the sound of this reminder type. Keep the
+        // notification itself quiet so the two sounds do not overlap.
+        options.silent = true
+        const message = {
+          type: 'push-alarm',
+          title,
+          body: data.body || '',
+          url: data.url || '/',
+          tag,
+          kind,
+        }
+        for (const client of windows) {
+          try {
+            client.postMessage(message)
+          } catch {
+            // ignore a closing window
+          }
+        }
+      }
+      await self.registration.showNotification(title, options)
+    })(),
+  )
 })
 
 self.addEventListener('notificationclick', (event) => {

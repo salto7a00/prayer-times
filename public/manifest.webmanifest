@@ -26,6 +26,12 @@
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "الأدعية",
+      "short_name": "الأدعية",
+      "url": "/duas",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "الأذكار",
       "short_name": "الأذكار",
       "url": "/azkar",

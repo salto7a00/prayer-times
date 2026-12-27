@@ -3,9 +3,45 @@
 // On iPhone, audio needs one tap inside the page first (unlockAudio).
 
 let audio: HTMLAudioElement | null = null
-let chimeUrl: string | null = null
+const chimeCache = new Map<ChimeKind, string>()
 let silentUrl: string | null = null
 let previewTimer: number | null = null
+
+// Every reminder type has its own short tone (the adhan uses the recording
+// chosen in the settings instead).
+export type ChimeKind =
+  | 'general'
+  | 'dhikr'
+  | 'duha'
+  | 'qiyam'
+  | 'fast'
+  | 'wird'
+  | 'alarm'
+
+const CHIME_NOTES: Record<ChimeKind, number[]> = {
+  general: [523.25, 659.25, 783.99, 659.25],
+  dhikr: [587.33, 739.99, 880.0, 739.99],
+  duha: [659.25, 783.99, 1046.5],
+  qiyam: [440.0, 554.37, 659.25, 440.0],
+  fast: [392.0, 493.88, 587.33],
+  wird: [523.25, 659.25, 783.99, 1046.5],
+  alarm: [698.46, 880.0, 698.46, 880.0],
+}
+
+// Maps a reminder kind from the scheduler to its chime.
+export function chimeKindFor(kind: string | undefined): ChimeKind {
+  if (
+    kind === 'dhikr' ||
+    kind === 'duha' ||
+    kind === 'qiyam' ||
+    kind === 'fast' ||
+    kind === 'wird' ||
+    kind === 'alarm'
+  ) {
+    return kind
+  }
+  return 'general'
+}
 
 function wavDataUri(samples: Float32Array, sampleRate: number): string {
   const bytes = new Uint8Array(44 + samples.length * 2)
@@ -130,11 +166,12 @@ export function stopSound(): void {
   }
 }
 
-// A short soft chime (4 notes) used for reminders other than the adhan.
-export function chimeSoundUrl(): string {
-  if (chimeUrl) return chimeUrl
+// A short soft chime used for reminders other than the adhan.
+export function chimeSoundUrl(kind: ChimeKind = 'general'): string {
+  const cached = chimeCache.get(kind)
+  if (cached) return cached
   const rate = 22050
-  const notes = [523.25, 659.25, 783.99, 659.25]
+  const notes = CHIME_NOTES[kind] ?? CHIME_NOTES.general
   const noteDur = 0.55
   const gap = 0.45
   const total = notes.length * noteDur + gap
@@ -151,8 +188,9 @@ export function chimeSoundUrl(): string {
       samples[start + i] += value * env
     }
   })
-  chimeUrl = wavDataUri(samples, rate)
-  return chimeUrl
+  const url = wavDataUri(samples, rate)
+  chimeCache.set(kind, url)
+  return url
 }
 
 // Calls `cb` when the current sound ends naturally (not when looped).
