@@ -41,7 +41,7 @@ export async function sendPush(
         keys: { p256dh: target.p256dh, auth: target.auth },
       },
       JSON.stringify(payload),
-      { TTL: 3600 },
+      { TTL: 3600, urgency: 'high' },
     )
     return 'ok'
   } catch (err) {
