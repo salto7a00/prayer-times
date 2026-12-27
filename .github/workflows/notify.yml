@@ -14,4 +14,20 @@ jobs:
     steps:
       - name: Call notify endpoint
         run: |
-          curl -fsS -m 60 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/notify"
+          if [ -z "${{ secrets.APP_URL }}" ]; then
+            echo "Missing repository secret: APP_URL"
+            exit 1
+          fi
+          if [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "Missing repository secret: CRON_SECRET"
+            exit 1
+          fi
+          code=$(curl -sS -m 60 -o response.txt -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/notify")
+          cat response.txt
+          echo
+          if [ "$code" != "200" ]; then
+            echo "Notify endpoint returned HTTP $code (expected 200)"
+            exit 1
+          fi

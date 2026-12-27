@@ -16,16 +16,20 @@ self.addEventListener('push', (event) => {
     data = { title: 'تذكير', body: event.data ? event.data.text() : '' }
   }
   const title = data.title || 'مواعيد الصلاة'
+  const tag = data.tag || 'prayer-reminder'
   const options = {
     body: data.body || '',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     dir: 'rtl',
     lang: 'ar',
-    tag: data.tag || undefined,
+    tag,
+    renotify: true,
+    requireInteraction: true,
     timestamp: Date.now(),
     silent: false,
-    data: { url: data.url || '/', tag: data.tag || '' },
+    vibrate: [400, 150, 400, 150, 400, 150, 800],
+    data: { url: data.url || '/', tag },
   }
   event.waitUntil(self.registration.showNotification(title, options))
 })
