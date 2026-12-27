@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { sendPush } from '@/lib/push'
 import { getDueEvents } from '@/lib/schedule'
@@ -7,12 +8,31 @@ export const dynamic = 'force-dynamic'
 
 const MAX_SENT_KEYS_PER_DEVICE = 120
 
+function safeEqual(a: string, b: string): boolean {
+  return timingSafeEqual(
+    createHash('sha256').update(a).digest(),
+    createHash('sha256').update(b).digest(),
+  )
+}
+
+// A token derived from the VAPID private key. It lets the scheduler call this
+// route when CRON_SECRET is not set on the server, without exposing the key.
+function derivedToken(): string | null {
+  const priv = process.env.VAPID_PRIVATE_KEY
+  if (!priv) return null
+  return createHash('sha256').update(`cron:${priv}`).digest('hex')
+}
+
 function isAuthorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return false
   const header = req.headers.get('authorization')
-  const key = req.nextUrl.searchParams.get('key')
-  return header === `Bearer ${secret}` || key === secret
+  const supplied = header?.startsWith('Bearer ')
+    ? header.slice(7)
+    : req.nextUrl.searchParams.get('key')
+  if (!supplied) return false
+  const accepted = [process.env.CRON_SECRET, derivedToken()].filter(
+    (v): v is string => Boolean(v),
+  )
+  return accepted.some((secret) => safeEqual(supplied, secret))
 }
 
 // Called by the scheduler every few minutes (GitHub Actions or cron-job.org).
