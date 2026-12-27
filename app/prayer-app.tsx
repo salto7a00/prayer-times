@@ -545,6 +545,8 @@ export default function PrayerApp() {
       notifyDhikr,
       notifyDuha,
       notifyQiyam,
+      notifyWird: settings?.notifyWird ?? true,
+      wirdTime: settings?.wirdTime ?? '20:00',
       fastingReminder,
       adhanSound,
       reminders: settings?.reminders ?? [],
@@ -1020,9 +1022,14 @@ export default function PrayerApp() {
               </p>
             </div>
           </div>
-          <Link className="btn" href="/azkar">
-            📿 الأذكار
-          </Link>
+          <div className="row topbar-links">
+            <Link className="btn" href="/quran">
+              📖 المصحف
+            </Link>
+            <Link className="btn" href="/azkar">
+              📿 الأذكار
+            </Link>
+          </div>
         </header>
 
         {showInstallGuide && (

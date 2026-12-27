@@ -76,6 +76,10 @@ export type ScheduleSettings = {
   notifyDhikr: boolean
   notifyDuha: boolean
   notifyQiyam: boolean
+  // Daily Quran wird reminder (the "ورد اليوم" in the Mushaf page).
+  notifyWird: boolean
+  // 24-hour time, "HH:MM".
+  wirdTime: string
   fastingReminder: FastingReminderMode
   adhanSound: AdhanSoundKey
   reminders: Reminder[]
@@ -207,6 +211,11 @@ export function sanitizeSettings(input: unknown): AppSettings | null {
     notifyDhikr: o.notifyDhikr !== false,
     notifyDuha: o.notifyDuha !== false,
     notifyQiyam: o.notifyQiyam !== false,
+    notifyWird: o.notifyWird !== false,
+    wirdTime:
+      typeof o.wirdTime === 'string' && TIME_RE.test(o.wirdTime)
+        ? o.wirdTime
+        : '20:00',
     fastingReminder,
     adhanSound,
     reminders: sanitizeReminders(o.reminders),

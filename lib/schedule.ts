@@ -24,6 +24,7 @@ export type EventKind =
   | 'qiyam'
   | 'fast'
   | 'alarm'
+  | 'wird'
 
 export type PushEvent = {
   key: string
@@ -344,6 +345,34 @@ export function getDueEvents(
         url: '/',
         tag: 'qiyam',
       })
+    }
+  }
+
+  // 4b) Daily Quran wird reminder (ورد اليوم). Devices saved before this
+  // feature existed have no value, so it defaults to on at 8:00 PM.
+  if (settings.notifyWird !== false) {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(settings.wirdTime || '20:00')
+    if (match) {
+      const at = zonedTimeToUtc(
+        today.year,
+        today.month,
+        today.day,
+        Number(match[1]),
+        Number(match[2]),
+        tz,
+      )
+      if (isDue(at, now, EXTRA_BEHIND_MS)) {
+        events.push({
+          key: `wird:${todayIso}`,
+          at: at.getTime(),
+          kind: 'wird',
+          sound: true,
+          title: '📖 حان وقت ورد اليوم',
+          body: 'افتح المصحف واقرأ وردك. لسه عندك ورد النهارده.',
+          url: '/quran',
+          tag: 'wird',
+        })
+      }
     }
   }
 
