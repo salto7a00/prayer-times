@@ -43,6 +43,7 @@ export async function GET(req: NextRequest) {
   }
 
   const now = new Date()
+  const isTest = req.nextUrl.searchParams.get('test') === '1'
   try {
     const devices = await loadDevices()
     let sent = 0
@@ -54,6 +55,33 @@ export async function GET(req: NextRequest) {
       if (!Array.isArray(device.sentKeys)) device.sentKeys = []
       const events = getDueEvents(device.settings, now)
       let gone = false
+
+      // test=1: send one test push to every saved device right now.
+      if (isTest) {
+        const result = await sendPush(
+          {
+            endpoint: device.endpoint,
+            p256dh: device.p256dh,
+            auth: device.auth,
+          },
+          {
+            title: '🕌 إشعار تجربة',
+            body: 'الإشعارات شغالة والتطبيق مقفول.',
+            url: '/',
+            tag: 'test',
+          },
+        )
+        if (result === 'ok') {
+          sent++
+          keep.push(device)
+        } else if (result === 'gone') {
+          removed++
+          changed = true
+        } else {
+          keep.push(device)
+        }
+        continue
+      }
 
       for (const event of events) {
         if (device.sentKeys.includes(event.key)) continue
